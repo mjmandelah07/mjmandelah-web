@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { api, qs } from "@/lib/api";
 import { formatMoney, formatWhen, titleCase, todayInput } from "@/lib/format";
-import { isManager, type AnalyticsReport } from "@/lib/models";
+import { canViewReports, type AnalyticsReport } from "@/lib/models";
 import { useSession } from "@/components/session";
 import { Button, Card, Money, Notice, PageHeader, Status, TextLink, fieldClass } from "@/components/ui";
 
@@ -32,7 +32,7 @@ function bucketLabel(value: string, bucket: Bucket) {
 
 export default function AnalyticsPage() {
   const { user } = useSession();
-  const manager = user ? isManager(user.role) : false;
+  const viewer = user ? canViewReports(user.role) : false;
   const [preset, setPreset] = useState<Preset>("today");
   const [from, setFrom] = useState(todayInput());
   const [to, setTo] = useState(todayInput());
@@ -57,11 +57,11 @@ export default function AnalyticsPage() {
   }
 
   useEffect(() => {
-    if (!manager) return;
+    if (!viewer) return;
     load(todayInput(), todayInput(), "hour");
     // First paint is today. Later changes go through the presets.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manager]);
+  }, [viewer]);
 
   function applyPreset(next: Preset) {
     const today = todayInput();
@@ -81,11 +81,11 @@ export default function AnalyticsPage() {
     load();
   }
 
-  if (user && !manager) {
+  if (user && !viewer) {
     return (
       <div>
         <PageHeader title="Analytics" description="Totals and the chart for the range you pick." />
-        <Notice>Analytics is for managers.</Notice>
+        <Notice>Analytics is for managers and investors.</Notice>
       </div>
     );
   }

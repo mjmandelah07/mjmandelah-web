@@ -17,6 +17,7 @@ export default function ProductDetailPage() {
   const [pending, setPending] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [imageToRemove, setImageToRemove] = useState<string | null>(null);
+  const [packs, setPacks] = useState("1");
 
   function load() {
     api<Product>(`/products/${params.id}`)
@@ -43,6 +44,7 @@ export default function ProductDetailPage() {
       retailPrice: Number(form.get("retailPrice")),
       wholesalePrice: Number(form.get("wholesalePrice")),
       wholesaleMinQty: Number(form.get("wholesaleMinQty") || 1),
+      packSize: Number(form.get("packSize") || 1),
       reorderLevel: Number(form.get("reorderLevel") || 0),
       isActive: form.get("isActive") === "on",
     };
@@ -101,16 +103,22 @@ export default function ProductDetailPage() {
       <div className="grid gap-4 lg:grid-cols-[0.8fr_1.2fr]">
         <Card>
           <div className="grid grid-cols-2 gap-3 text-sm">
-            <p className="text-muted">On hand</p>
+            <p className="text-muted">Wholesale packs</p>
+            <p className="num text-right text-2xl">{product.wholesaleOnHand}</p>
+            <p className="text-muted">Retail pieces</p>
             <p className="num text-right text-2xl">{product.quantityOnHand} {product.unit}</p>
-            <p className="text-muted">Retail</p>
-            <p className="text-right"><Money amount={product.retailPrice} /></p>
-            <p className="text-muted">Wholesale</p>
-            <p className="text-right"><Money amount={product.wholesalePrice} /></p>
+            <p className="text-muted">Pieces in a pack</p>
+            <p className="text-right">{product.packSize}</p>
+            <p className="text-muted">Retail price</p>
+            <p className="text-right"><Money amount={product.retailPrice} /> <span className="text-muted">each</span></p>
+            <p className="text-muted">Wholesale sell</p>
+            <p className="text-right"><Money amount={product.wholesalePrice} /> <span className="text-muted">a pack</span></p>
             {product.costPrice !== undefined ? (
               <>
-                <p className="text-muted">Cost</p>
-                <p className="text-right"><Money amount={product.costPrice} /></p>
+                <p className="text-muted">Wholesale buy</p>
+                <p className="text-right"><Money amount={product.costPrice} /> <span className="text-muted">a pack</span></p>
+                <p className="text-muted">Retail piece cost</p>
+                <p className="text-right"><Money amount={product.retailCostPrice ?? 0} /></p>
               </>
             ) : null}
           </div>
@@ -131,6 +139,39 @@ export default function ProductDetailPage() {
         <Card>
           <p>{product.description || "No description."}</p>
           <p className="mt-3 text-sm text-muted">{product.category.name} · barcode {product.barcode || "none"}</p>
+          <p className="mt-3 text-sm text-muted">
+            A full pack at the retail price is <Money amount={product.retailPrice * product.packSize} />.
+            Moving a pack to the counter charges retail the wholesale sell price, then the pieces sell one by one.
+          </p>
+          {manager ? (
+            <form
+              className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                setPending(true);
+                setError("");
+                try {
+                  await api("/stock/transfers", {
+                    method: "POST",
+                    body: JSON.stringify({ productId: product.id, packs: Number(packs) }),
+                  });
+                  setPacks("1");
+                  load();
+                } catch (caught) {
+                  setError(caught instanceof Error ? caught.message : "Could not move the packs");
+                } finally {
+                  setPending(false);
+                }
+              }}
+            >
+              <Field label="Packs to move into retail">
+                <input className={fieldClass} inputMode="numeric" min={1} value={packs} onChange={(event) => setPacks(event.target.value)} />
+              </Field>
+              <Button className="self-end" type="submit" tone="paper" disabled={pending}>
+                {pending ? "Moving…" : "Move to retail"}
+              </Button>
+            </form>
+          ) : null}
         </Card>
       </div>
       <Modal open={editOpen} title="Edit product" eyebrow={product.sku} wide onClose={() => setEditOpen(false)}>
@@ -147,9 +188,10 @@ export default function ProductDetailPage() {
                 </select>
               </Field>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Retail"><input className={fieldClass} name="retailPrice" defaultValue={product.retailPrice} /></Field>
-                <Field label="Wholesale"><input className={fieldClass} name="wholesalePrice" defaultValue={product.wholesalePrice} /></Field>
-                <Field label="Cost"><input className={fieldClass} name="costPrice" defaultValue={product.costPrice ?? ""} /></Field>
+                <Field label="Retail price per piece"><input className={fieldClass} name="retailPrice" defaultValue={product.retailPrice} /></Field>
+                <Field label="Wholesale sell price per pack"><input className={fieldClass} name="wholesalePrice" defaultValue={product.wholesalePrice} /></Field>
+                <Field label="Wholesale buy price per pack"><input className={fieldClass} name="costPrice" defaultValue={product.costPrice ?? ""} /></Field>
+                <Field label="Pieces in one pack"><input className={fieldClass} name="packSize" defaultValue={product.packSize} /></Field>
                 <Field label="Unit"><input className={fieldClass} name="unit" defaultValue={product.unit} /></Field>
                 <Field label="Wholesale minimum"><input className={fieldClass} name="wholesaleMinQty" defaultValue={product.wholesaleMinQty} /></Field>
                 <Field label="Reorder level"><input className={fieldClass} name="reorderLevel" defaultValue={product.reorderLevel} /></Field>

@@ -4,7 +4,7 @@ import { FormEvent, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api, qs } from "@/lib/api";
 import { formatWhen, todayInput } from "@/lib/format";
-import { isManager, type Page, type PaymentMethod, type Product, type Sale, type SaleChannel, type SaleStatus, type StaffUser } from "@/lib/models";
+import { canViewReports, isManager, type Page, type PaymentMethod, type Product, type Sale, type SaleChannel, type SaleStatus, type StaffUser } from "@/lib/models";
 import { useSession } from "@/components/session";
 import { Button, Card, DataTable, Money, Notice, PageHeader, Pager, Status, TextLink, fieldClass } from "@/components/ui";
 
@@ -12,6 +12,7 @@ function AuditList() {
   const params = useSearchParams();
   const { user } = useSession();
   const manager = user ? isManager(user.role) : false;
+  const viewer = user ? canViewReports(user.role) : false;
   const [rows, setRows] = useState<Page<Sale> | null>(null);
   const [staff, setStaff] = useState<StaffUser[]>([]);
   const [matches, setMatches] = useState<Product[]>([]);
@@ -100,7 +101,7 @@ function AuditList() {
       <PageHeader
         title="Audit"
         description="Every sale in the dates you choose, including voids, returns, and who rang it up."
-        action={manager ? <TextLink href="/analytics">Charts</TextLink> : undefined}
+        action={viewer ? <TextLink href="/analytics">Charts</TextLink> : undefined}
       />
       <Card>
         <form className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" onSubmit={onFilter}>

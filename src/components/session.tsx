@@ -9,6 +9,7 @@ type SessionValue = {
   ready: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
+  replaceUser: (next: AuthUser) => void;
 };
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -52,6 +53,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       logout() {
         clearSession();
         setUser(null);
+      },
+      replaceUser(next) {
+        const token = readToken();
+        if (token) saveSession(token, next);
+        setUser(next);
       },
     }),
     [ready, user],

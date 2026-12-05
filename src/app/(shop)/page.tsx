@@ -4,13 +4,14 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, qs } from "@/lib/api";
 import { formatWhen } from "@/lib/format";
-import { isManager, type MyReport, type OverviewReport } from "@/lib/models";
+import { canViewReports, type MyReport, type OverviewReport } from "@/lib/models";
 import { useSession } from "@/components/session";
 import { Button, Card, Money, Notice, PageHeader, Status, TextLink, fieldClass } from "@/components/ui";
 
 export default function DashboardPage() {
   const { user } = useSession();
-  const manager = user ? isManager(user.role) : false;
+  const viewer = user ? canViewReports(user.role) : false;
+  const investor = user?.role === "INVESTOR";
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [overview, setOverview] = useState<OverviewReport | null>(null);
@@ -19,10 +20,11 @@ export default function DashboardPage() {
 
   function load(nextFrom = from, nextTo = to) {
     setError("");
-    const tasks: Array<Promise<void>> = [
-      api<MyReport>("/reports/me").then(setMine),
-    ];
-    if (manager) {
+    const tasks: Array<Promise<void>> = [];
+    if (!investor) {
+      tasks.push(api<MyReport>("/reports/me").then(setMine));
+    }
+    if (viewer) {
       tasks.push(
         api<OverviewReport>(`/reports/overview${qs({ from: nextFrom, to: nextTo })}`).then(setOverview),
       );
@@ -34,7 +36,7 @@ export default function DashboardPage() {
     load();
     // Initial load only. Date changes go through the form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manager]);
+  }, [viewer, investor]);
 
   function onFilter(event: FormEvent) {
     event.preventDefault();
@@ -45,16 +47,19 @@ export default function DashboardPage() {
     <div>
       <PageHeader
         title={`Hello, ${user?.fullName.split(" ")[0] ?? "there"}`}
-        description="What sold today, what is running low, and the next sale."
+        description={investor ? "Shop takings for the range you choose. Viewing does not change a sale." : "What sold today, what is running low, and the next sale."}
         action={
+          investor ? undefined : (
           <Link href="/sell">
             <Button>New sale</Button>
           </Link>
+          )
         }
       />
       {error ? <Notice>{error}</Notice> : null}
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        {investor ? null : (
         <Card>
           <p className="text-sm text-muted">Your sales today</p>
           <p className="mt-2 font-display text-4xl">
@@ -62,7 +67,8 @@ export default function DashboardPage() {
           </p>
           <p className="mt-1 text-sm text-muted">{mine?.salesCount ?? 0} completed receipts</p>
         </Card>
-        {manager && overview ? (
+        )}
+        {viewer && overview ? (
           <Card>
             <div className="flex items-start justify-between gap-3">
               <p className="text-sm text-muted">Shop takings</p>
@@ -76,7 +82,7 @@ export default function DashboardPage() {
         ) : null}
       </div>
 
-      {manager ? (
+      {viewer ? (
         <form className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]" onSubmit={onFilter}>
           <input className={fieldClass} type="date" value={from} onChange={(event) => setFrom(event.target.value)} aria-label="From" />
           <input className={fieldClass} type="date" value={to} onChange={(event) => setTo(event.target.value)} aria-label="To" />
@@ -92,7 +98,7 @@ export default function DashboardPage() {
             <Stat label="Retail" amount={overview.retailTotal} />
             <Stat label="Wholesale" amount={overview.wholesaleTotal} />
             <Stat label="Returns" amount={overview.returnsTotal} note={`${overview.returnsCount} slips`} />
-            <Stat label="Stock at retail" amount={overview.stockRetailValue} note={`Cost ${overview.stockCostValue.toFixed(2)}`} />
+            <Stat label="Stock at retail" amount={overview.stockRetailValue} note={overview.stockCostValue == null ? undefined : `Cost ${overview.stockCostValue.toFixed(2)}`} />
           </div>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <Card>
@@ -126,7 +132,7 @@ export default function DashboardPage() {
             <Card>
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="font-display text-2xl">Low stock</h2>
-                <TextLink href="/products?lowStock=1">Products</TextLink>
+                {investor ? null : <TextLink href="/products?lowStock=1">Products</TextLink>}
               </div>
               <p className="mb-3 text-sm text-muted">{overview.damagedUnits} damaged units in this range.</p>
               {overview.lowStock.length === 0 ? (
@@ -136,7 +142,7 @@ export default function DashboardPage() {
                   {overview.lowStock.map((product) => (
                     <li key={product.id} className="flex items-center justify-between gap-3 py-3">
                       <div>
-                        <TextLink href={`/products/${product.id}`}>{product.name}</TextLink>
+                        {investor ? product.name : <TextLink href={`/products/${product.id}`}>{product.name}</TextLink>}
                         <p className="text-xs text-muted">{product.sku}</p>
                       </div>
                       <p className="text-sm">

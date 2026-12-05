@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { isManager, type Role } from "@/lib/models";
+import { canViewReports, isManager, type Role } from "@/lib/models";
 import { roleLabel } from "@/lib/format";
 import { iconForGroup, iconForHref, LogoutIcon, NavIcon } from "./icons";
 import { useSession } from "./session";
 import { useStore } from "./store";
 
-type NavLink = { href: string; label: string; manager?: boolean; super?: boolean };
+type NavLink = { href: string; label: string; manager?: boolean; super?: boolean; viewer?: boolean };
 
 type NavEntry =
   | ({ kind: "link" } & NavLink)
@@ -29,8 +29,9 @@ const navigation: NavEntry[] = [
   { kind: "link", href: "/damages", label: "Damages" },
   { kind: "link", href: "/notifications", label: "Alerts" },
   { kind: "link", href: "/stock", label: "Stock", manager: true },
-  { kind: "link", href: "/analytics", label: "Analytics", manager: true },
+  { kind: "link", href: "/analytics", label: "Analytics", viewer: true },
   { kind: "link", href: "/audit", label: "Audit" },
+  { kind: "link", href: "/history", label: "History", viewer: true },
   {
     kind: "group",
     id: "setup",
@@ -46,9 +47,12 @@ const navigation: NavEntry[] = [
   { kind: "link", href: "/profile", label: "Profile" },
 ];
 
+const investorLinks = new Set(["/", "/analytics", "/audit", "/history", "/profile", "/sales"]);
+
 function allowed(role: Role, item: NavLink) {
+  if (role === "INVESTOR") return investorLinks.has(item.href);
   if (item.super) return role === "SUPER_ADMIN";
-  if (item.manager) return isManager(role);
+  if (item.manager || item.viewer) return item.viewer ? canViewReports(role) : isManager(role);
   return true;
 }
 

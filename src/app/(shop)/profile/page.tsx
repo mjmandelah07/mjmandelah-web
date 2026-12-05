@@ -1,19 +1,48 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { roleLabel } from "@/lib/format";
+import type { AuthUser } from "@/lib/models";
 import { useSession } from "@/components/session";
-import { Button, Card, Notice, PageHeader, PasswordField } from "@/components/ui";
+import { Button, Card, Field, Notice, PageHeader, PasswordField, fieldClass } from "@/components/ui";
 
 export default function ProfilePage() {
-  const { user } = useSession();
+  const { user, replaceUser } = useSession();
+  const [fullName, setFullName] = useState(user?.fullName ?? "");
+  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [profileError, setProfileError] = useState("");
+  const [profileOk, setProfileOk] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    setFullName(user?.fullName ?? "");
+    setPhone(user?.phone ?? "");
+  }, [user?.fullName, user?.phone]);
+
+  async function saveProfile(event: FormEvent) {
+    event.preventDefault();
+    setProfileError("");
+    setProfileOk("");
+    setPending(true);
+    try {
+      const next = await api<AuthUser>("/auth/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ fullName, phone }),
+      });
+      replaceUser(next);
+      setProfileOk("Profile updated.");
+    } catch (caught) {
+      setProfileError(caught instanceof Error ? caught.message : "Could not update your profile");
+    } finally {
+      setPending(false);
+    }
+  }
 
   async function changePassword(event: FormEvent) {
     event.preventDefault();
@@ -45,15 +74,18 @@ export default function ProfilePage() {
       <PageHeader title="Profile" description="Your name, role, and the password you use to sign in." />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <dl className="grid grid-cols-[8rem_1fr] gap-y-3 text-sm">
-            <dt className="text-muted">Name</dt>
-            <dd>{user?.fullName}</dd>
-            <dt className="text-muted">Email</dt>
-            <dd className="break-all">{user?.email}</dd>
-            <dt className="text-muted">Role</dt>
-            <dd>{user ? roleLabel(user.role) : ""}</dd>
-          </dl>
-          <p className="mt-4 text-sm text-muted">A manager creates your account and gives you the password. The shop does not email it.</p>
+          <form className="grid gap-3" onSubmit={saveProfile}>
+            {profileError ? <Notice>{profileError}</Notice> : null}
+            {profileOk ? <Notice tone="ok">{profileOk}</Notice> : null}
+            <Field label="Name">
+              <input className={fieldClass} value={fullName} onChange={(event) => setFullName(event.target.value)} required minLength={2} />
+            </Field>
+            <Field label="Phone">
+              <input className={fieldClass} value={phone} onChange={(event) => setPhone(event.target.value)} />
+            </Field>
+            <p className="text-sm text-muted">Email stays {user?.email}. A manager changes that. Your role is {user ? roleLabel(user.role) : ""}.</p>
+            <Button type="submit" tone="paper" disabled={pending}>Save profile</Button>
+          </form>
         </Card>
         <Card>
           <h2 className="mb-3 font-display text-2xl">Update password</h2>

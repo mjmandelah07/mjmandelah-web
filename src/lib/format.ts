@@ -34,6 +34,7 @@ export function roleLabel(role: string) {
   if (role === "SUPER_ADMIN") return "Super admin";
   if (role === "ADMIN") return "Admin";
   if (role === "CASHIER") return "Cashier";
+  if (role === "INVESTOR") return "Investor";
   return role;
 }
 

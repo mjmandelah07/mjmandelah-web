@@ -36,7 +36,7 @@ export function ProductForm({ onSaved }: { onSaved: (product: Product) => void }
         const payload: Record<string, string | number> = {};
         for (const [key, value] of form.entries()) {
           if (typeof value !== "string" || !value.trim()) continue;
-          payload[key] = ["retailPrice", "wholesalePrice", "costPrice", "wholesaleMinQty", "reorderLevel", "openingQuantity", "openingUnitCost"].includes(key)
+          payload[key] = ["retailPrice", "wholesalePrice", "costPrice", "wholesaleMinQty", "packSize", "reorderLevel", "openingQuantity", "openingUnitCost"].includes(key)
             ? Number(value)
             : value;
         }
@@ -67,16 +67,19 @@ export function ProductForm({ onSaved }: { onSaved: (product: Product) => void }
             ))}
           </select>
         </Field>
-        <Field label="Retail price">
+        <Field label="Pieces in one pack" hint="Fanta plastic is 12. Fanta can is 24. Use 1 when you do not buy by the pack.">
+          <input className={fieldClass} name="packSize" inputMode="numeric" defaultValue="1" min={1} />
+        </Field>
+        <Field label="Retail price" hint="What one piece sells for on the counter.">
           <input className={fieldClass} name="retailPrice" required inputMode="decimal" />
         </Field>
-        <Field label="Wholesale price">
+        <Field label="Wholesale sell price" hint="What one pack sells for, including a pack moved to the retail counter.">
           <input className={fieldClass} name="wholesalePrice" required inputMode="decimal" />
         </Field>
-        <Field label="Cost price">
+        <Field label="Wholesale buy price" hint="What you pay for one pack that goes into the wholesale store.">
           <input className={fieldClass} name="costPrice" inputMode="decimal" />
         </Field>
-        <Field label="Unit" hint="pcs, carton, bottle">
+        <Field label="Unit" hint="can, bottle, pcs">
           <input className={fieldClass} name="unit" placeholder="pcs" />
         </Field>
         <Field label="Barcode">
@@ -88,11 +91,17 @@ export function ProductForm({ onSaved }: { onSaved: (product: Product) => void }
         <Field label="Reorder level">
           <input className={fieldClass} name="reorderLevel" inputMode="numeric" defaultValue="0" />
         </Field>
-        <Field label="Opening quantity">
+        <Field label="Opening packs">
           <input className={fieldClass} name="openingQuantity" inputMode="numeric" defaultValue="0" />
         </Field>
-        <Field label="Opening unit cost">
+        <Field label="Price paid per pack">
           <input className={fieldClass} name="openingUnitCost" inputMode="decimal" />
+        </Field>
+        <Field label="Put the opening packs in" hint="A pack bought at the outside price goes to retail. A cheaper pack goes to wholesale.">
+          <select className={fieldClass} name="openingPool" defaultValue="WHOLESALE">
+            <option value="WHOLESALE">Wholesale store</option>
+            <option value="RETAIL">Retail shop</option>
+          </select>
         </Field>
       </div>
       <Field label="Description">

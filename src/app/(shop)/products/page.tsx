@@ -83,8 +83,9 @@ function ProductList() {
               ),
             },
             { key: "category", label: "Category", render: (row) => row.category.name },
-            { key: "qty", label: "On hand", render: (row) => <span className="num">{row.quantityOnHand}</span> },
-            { key: "retail", label: "Retail", render: (row) => <Money amount={row.retailPrice} /> },
+            { key: "packs", label: "Wholesale", render: (row) => <span className="num">{row.wholesaleOnHand} packs</span> },
+            { key: "qty", label: "Retail", render: (row) => <span className="num">{row.quantityOnHand} {row.unit}</span> },
+            { key: "retail", label: "Piece price", render: (row) => <Money amount={row.retailPrice} /> },
             { key: "stock", label: "Stock", render: (row) => (row.isLowStock ? <Status value="LOW" /> : "Ok") },
           ]}
         />

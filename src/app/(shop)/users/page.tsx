@@ -121,11 +121,11 @@ export default function UsersPage() {
     }
   }
 
-  const roles: Role[] = user?.role === "SUPER_ADMIN" ? ["CASHIER", "ADMIN", "SUPER_ADMIN"] : ["CASHIER", "ADMIN"];
+  const roles: Role[] = user?.role === "SUPER_ADMIN" ? ["CASHIER", "ADMIN", "INVESTOR", "SUPER_ADMIN"] : ["CASHIER", "ADMIN", "INVESTOR"];
 
   return (
     <div>
-      <PageHeader title="Staff" description="Accounts for cashiers and managers. A new password is shown once, then you pass it on." action={<Button type="button" onClick={beginCreate}>Add staff</Button>} />
+      <PageHeader title="Staff" description="Accounts for cashiers, managers, and investors. A new password is shown once, then you pass it on." action={<Button type="button" onClick={beginCreate}>Add staff</Button>} />
       {error && !formOpen ? <div className="mb-4"><Notice>{error}</Notice></div> : null}
       <Card>
           <DataTable

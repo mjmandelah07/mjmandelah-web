@@ -180,6 +180,7 @@ export function iconForHref(href: string): IconName {
     "/customers": "customers",
     "/users": "staff",
     "/audit": "audit",
+    "/history": "audit",
     "/analytics": "analytics",
     "/notifications": "alerts",
     "/jobs": "jobs",

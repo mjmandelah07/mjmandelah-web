@@ -1,8 +1,9 @@
-export type Role = "SUPER_ADMIN" | "ADMIN" | "CASHIER";
+export type Role = "SUPER_ADMIN" | "ADMIN" | "CASHIER" | "INVESTOR";
 export type SaleChannel = "RETAIL" | "WHOLESALE";
 export type SaleStatus = "COMPLETED" | "PARTIAL_RETURN" | "RETURNED" | "VOID";
 export type PaymentMethod = "CASH" | "CARD" | "TRANSFER" | "CREDIT";
-export type StockMovementType = "INTAKE" | "SALE" | "RETURN" | "DAMAGE" | "ADJUSTMENT" | "VOID";
+export type StockMovementType = "INTAKE" | "SALE" | "RETURN" | "DAMAGE" | "ADJUSTMENT" | "VOID" | "TRANSFER";
+export type StockPool = "WHOLESALE" | "RETAIL";
 export type ReceiptStatus = "PENDING" | "READY" | "FAILED";
 export type JobStatus = "PENDING" | "PROCESSING" | "DONE" | "FAILED";
 
@@ -22,6 +23,7 @@ export type AuthUser = {
   id: string;
   email: string;
   fullName: string;
+  phone?: string | null;
   role: Role;
 };
 
@@ -116,6 +118,8 @@ export type Product = {
   retailPrice: number;
   wholesalePrice: number;
   wholesaleMinQty: number;
+  packSize: number;
+  wholesaleOnHand: number;
   quantityOnHand: number;
   reorderLevel: number;
   isLowStock: boolean;
@@ -124,6 +128,7 @@ export type Product = {
   createdAt: string;
   updatedAt: string;
   costPrice?: number;
+  retailCostPrice?: number;
 };
 
 export type StoredFile = {
@@ -154,9 +159,26 @@ export type StockIntake = {
     productId: string;
     quantity: number;
     unitCost: number;
+    pool: StockPool;
     product: { id: string; name: string; sku: string };
   }>;
   files: StoredFile[];
+};
+
+export type StockTransfer = {
+  id: string;
+  productId: string;
+  packs: number;
+  packSize: number;
+  units: number;
+  packCost: number;
+  packPrice: number;
+  wholesaleProfit: number;
+  retailUnitCost: number;
+  note: string | null;
+  createdAt: string;
+  product: { id: string; name: string; sku: string };
+  createdBy: { id: string; fullName: string };
 };
 
 export type StockMovement = {
@@ -165,6 +187,7 @@ export type StockMovement = {
   type: StockMovementType;
   quantity: number;
   balanceAfter: number;
+  pool: StockPool;
   note: string | null;
   referenceId: string | null;
   createdById: string | null;
@@ -288,7 +311,7 @@ export type OverviewReport = {
   returnsTotal: number;
   damageCount: number;
   damagedUnits: number;
-  stockCostValue: number;
+  stockCostValue: number | null;
   stockRetailValue: number;
   lowStock: Array<{
     id: string;
@@ -353,6 +376,10 @@ export type JobRow = {
 
 export function isManager(role: Role) {
   return role === "SUPER_ADMIN" || role === "ADMIN";
+}
+
+export function canViewReports(role: Role) {
+  return isManager(role) || role === "INVESTOR";
 }
 
 export function flattenCategories(nodes: Category[], depth = 0): Array<{ id: string; label: string; depth: number }> {

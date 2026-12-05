@@ -181,7 +181,7 @@ export default function SellPage() {
                 <div>
                   <p className="font-medium">{product.name}</p>
                   <p className="text-xs text-muted">
-                    {product.sku} · {product.quantityOnHand} {product.unit} on hand
+                    {product.sku} · {channel === "WHOLESALE" ? `${product.wholesaleOnHand} packs` : `${product.quantityOnHand} ${product.unit}`} on hand
                   </p>
                 </div>
                 <div className="text-right">
@@ -238,7 +238,7 @@ export default function SellPage() {
                     <p className="font-medium">{line.product.name}</p>
                     <p className="text-xs text-muted">
                       <Money amount={channel === "WHOLESALE" ? line.product.wholesalePrice : line.product.retailPrice} />
-                      {channel === "WHOLESALE" ? ` · min ${line.product.wholesaleMinQty}` : ""}
+                      {channel === "WHOLESALE" ? ` per pack · min ${line.product.wholesaleMinQty}` : ` per ${line.product.unit}`}
                     </p>
                   </div>
                   <input

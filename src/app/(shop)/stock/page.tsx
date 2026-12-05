@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { formatWhen } from "@/lib/format";
-import { isManager, type Page, type Product, type StockIntake, type StockMovement, type Supplier } from "@/lib/models";
+import { isManager, type Page, type Product, type StockIntake, type StockMovement, type StockPool, type StockTransfer, type Supplier } from "@/lib/models";
 import { useSession } from "@/components/session";
 import { Button, Card, DataTable, Field, Modal, Money, Notice, PageHeader, Status, fieldClass } from "@/components/ui";
 
@@ -15,7 +15,9 @@ export default function StockPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [intakes, setIntakes] = useState<StockIntake[]>([]);
   const [movements, setMovements] = useState<StockMovement[]>([]);
+  const [transfers, setTransfers] = useState<StockTransfer[]>([]);
   const [productId, setProductId] = useState("");
+  const [pool, setPool] = useState<StockPool>("WHOLESALE");
   const [quantity, setQuantity] = useState("1");
   const [unitCost, setUnitCost] = useState("");
   const [supplierId, setSupplierId] = useState("");
@@ -23,6 +25,7 @@ export default function StockPage() {
   const [adjustProduct, setAdjustProduct] = useState("");
   const [adjustQty, setAdjustQty] = useState("1");
   const [direction, setDirection] = useState<"INCREASE" | "DECREASE">("DECREASE");
+  const [adjustPool, setAdjustPool] = useState<StockPool>("RETAIL");
   const [reason, setReason] = useState("");
   const [receipt, setReceipt] = useState<File | null>(null);
   const [intakeOpen, setIntakeOpen] = useState(false);
@@ -39,12 +42,14 @@ export default function StockPage() {
       api<Page<Supplier>>("/suppliers?pageSize=100"),
       api<Page<StockIntake>>("/stock/intakes?pageSize=10"),
       api<Page<StockMovement>>("/stock/movements?pageSize=15"),
+      api<Page<StockTransfer>>("/stock/transfers?pageSize=10"),
     ])
-      .then(([productPage, supplierPage, intakePage, movementPage]) => {
+      .then(([productPage, supplierPage, intakePage, movementPage, transferPage]) => {
         setProducts(productPage.data);
         setSuppliers(supplierPage.data);
         setIntakes(intakePage.data);
         setMovements(movementPage.data);
+        setTransfers(transferPage.data);
         if (!productId && productPage.data[0]) setProductId(productPage.data[0].id);
         if (!adjustProduct && productPage.data[0]) setAdjustProduct(productPage.data[0].id);
       })
@@ -59,7 +64,7 @@ export default function StockPage() {
   async function intake(event: FormEvent) {
     event.preventDefault();
     setError("");
-    const items = [{ productId, quantity: Number(quantity), unitCost: Number(unitCost) }];
+    const items = [{ productId, quantity: Number(quantity), unitCost: Number(unitCost), pool }];
     try {
       if (receipt) {
         const body = new FormData();
@@ -98,6 +103,7 @@ export default function StockPage() {
           productId: adjustProduct,
           quantity: Number(adjustQty),
           direction,
+          pool: adjustPool,
           reason,
         }),
       });
@@ -113,7 +119,7 @@ export default function StockPage() {
     <div>
       <PageHeader
         title="Stock"
-        description="Receive a delivery or correct the quantity on hand."
+        description="A cheap pack goes into wholesale. A pack bought at the outside price goes straight to retail. Move wholesale packs onto the counter at the wholesale sell price."
         action={
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={() => { setError(""); setIntakeOpen(true); }}>Receive delivery</Button>
@@ -132,9 +138,17 @@ export default function StockPage() {
                 ))}
               </select>
             </Field>
+            <Field label="Store">
+              <select className={fieldClass} value={pool} onChange={(event) => setPool(event.target.value as StockPool)}>
+                <option value="WHOLESALE">Wholesale store</option>
+                <option value="RETAIL">Retail shop</option>
+              </select>
+            </Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Quantity"><input className={fieldClass} inputMode="numeric" value={quantity} onChange={(event) => setQuantity(event.target.value)} required /></Field>
-              <Field label="Unit cost"><input className={fieldClass} inputMode="decimal" value={unitCost} onChange={(event) => setUnitCost(event.target.value)} required /></Field>
+              <Field label="Packs" hint={pool === "RETAIL" ? "Retail breaks each pack into pieces." : "These stay as packs until you sell them or move them."}>
+                <input className={fieldClass} inputMode="numeric" value={quantity} onChange={(event) => setQuantity(event.target.value)} required />
+              </Field>
+              <Field label="Price paid per pack"><input className={fieldClass} inputMode="decimal" value={unitCost} onChange={(event) => setUnitCost(event.target.value)} required /></Field>
             </div>
             <Field label="Supplier">
               <select className={fieldClass} value={supplierId} onChange={(event) => setSupplierId(event.target.value)}>
@@ -170,6 +184,12 @@ export default function StockPage() {
                 </select>
               </Field>
             </div>
+            <Field label="Store">
+              <select className={fieldClass} value={adjustPool} onChange={(event) => setAdjustPool(event.target.value as StockPool)}>
+                <option value="WHOLESALE">Wholesale packs</option>
+                <option value="RETAIL">Retail pieces</option>
+              </select>
+            </Field>
             <Field label="Reason">
               <input className={fieldClass} minLength={3} value={reason} onChange={(event) => setReason(event.target.value)} required />
             </Field>
@@ -186,8 +206,25 @@ export default function StockPage() {
             { key: "when", label: "When", render: (row) => formatWhen(row.createdAt) },
             { key: "ref", label: "Reference", render: (row) => row.reference || "—" },
             { key: "supplier", label: "Supplier", render: (row) => row.supplier?.name || "—" },
-            { key: "items", label: "Lines", render: (row) => row.items.map((item) => `${item.product.name} × ${item.quantity}`).join(", ") },
+            { key: "items", label: "Lines", render: (row) => row.items.map((item) => `${item.product.name} × ${item.quantity} ${item.pool === "WHOLESALE" ? "wholesale" : "retail"}`).join(", ") },
             { key: "cost", label: "Cost", render: (row) => <Money amount={row.items.reduce((sum, item) => sum + item.unitCost * item.quantity, 0)} /> },
+          ]}
+        />
+      </Card>
+      <Card className="mt-4">
+        <h2 className="mb-2 font-display text-2xl">Moved to retail</h2>
+        <DataTable
+          rows={transfers}
+          rowKey={(row) => row.id}
+          empty="No packs have moved to the counter yet."
+          columns={[
+            { key: "when", label: "When", render: (row) => formatWhen(row.createdAt) },
+            { key: "product", label: "Product", render: (row) => row.product.name },
+            { key: "packs", label: "Packs", render: (row) => row.packs },
+            { key: "pieces", label: "Pieces", render: (row) => row.units },
+            { key: "buy", label: "Buy", render: (row) => <Money amount={row.packCost} /> },
+            { key: "sell", label: "To retail", render: (row) => <Money amount={row.packPrice} /> },
+            { key: "profit", label: "Wholesale profit", render: (row) => <Money amount={row.wholesaleProfit} /> },
           ]}
         />
       </Card>
@@ -201,6 +238,7 @@ export default function StockPage() {
             { key: "when", label: "When", render: (row) => formatWhen(row.createdAt) },
             { key: "product", label: "Product", render: (row) => row.product.name },
             { key: "type", label: "Type", render: (row) => <Status value={row.type} /> },
+            { key: "pool", label: "Store", render: (row) => row.pool === "WHOLESALE" ? "Wholesale" : "Retail" },
             { key: "qty", label: "Qty", render: (row) => <span className="num">{row.quantity}</span> },
             { key: "after", label: "After", render: (row) => row.balanceAfter },
           ]}
