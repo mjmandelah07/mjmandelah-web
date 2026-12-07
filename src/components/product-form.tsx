@@ -76,7 +76,7 @@ export function ProductForm({ onSaved }: { onSaved: (product: Product) => void }
         <Field label="Wholesale sell price" hint="What one pack sells for, including a pack moved to the retail counter.">
           <input className={fieldClass} name="wholesalePrice" required inputMode="decimal" />
         </Field>
-        <Field label="Wholesale buy price" hint="What you pay for one pack that goes into the wholesale store.">
+        <Field label="Wholesale buy price" hint="What one pack costs. Opening packs use this price.">
           <input className={fieldClass} name="costPrice" inputMode="decimal" />
         </Field>
         <Field label="Unit" hint="can, bottle, pcs">
@@ -94,10 +94,7 @@ export function ProductForm({ onSaved }: { onSaved: (product: Product) => void }
         <Field label="Opening packs">
           <input className={fieldClass} name="openingQuantity" inputMode="numeric" defaultValue="0" />
         </Field>
-        <Field label="Price paid per pack">
-          <input className={fieldClass} name="openingUnitCost" inputMode="decimal" />
-        </Field>
-        <Field label="Put the opening packs in" hint="A pack bought at the outside price goes to retail. A cheaper pack goes to wholesale.">
+        <Field label="Put the opening packs in" hint="Wholesale keeps them as packs. Retail splits each pack into pieces, still at the buy price above.">
           <select className={fieldClass} name="openingPool" defaultValue="WHOLESALE">
             <option value="WHOLESALE">Wholesale store</option>
             <option value="RETAIL">Retail shop</option>

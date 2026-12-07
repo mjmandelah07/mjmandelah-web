@@ -6,7 +6,7 @@ import { api, qs } from "@/lib/api";
 import { formatWhen, todayInput } from "@/lib/format";
 import { canViewReports, isManager, type Page, type PaymentMethod, type Product, type Sale, type SaleChannel, type SaleStatus, type StaffUser } from "@/lib/models";
 import { useSession } from "@/components/session";
-import { Button, Card, DataTable, Money, Notice, PageHeader, Pager, Status, TextLink, fieldClass } from "@/components/ui";
+import { Button, Card, DataTable, Money, Notice, PageHeader, Pager, Status, TableSkeleton, TextLink, fieldClass } from "@/components/ui";
 
 function AuditList() {
   const params = useSearchParams();
@@ -206,6 +206,7 @@ function AuditList() {
         <DataTable
           rows={rows?.data ?? []}
           rowKey={(row) => row.id}
+          loading={rows === null && !error}
           empty="No sales match this filter."
           columns={[
             { key: "receipt", label: "Receipt", render: (row) => <TextLink href={`/sales/${row.id}`}>{row.receiptNumber}</TextLink> },
@@ -241,9 +242,20 @@ function AuditList() {
   );
 }
 
+function AuditFallback() {
+  return (
+    <div>
+      <PageHeader title="Audit" description="Every sale in the dates you choose, including voids, returns, and who rang it up." />
+      <Card>
+        <TableSkeleton labels={["Receipt", "When", "Channel", "Status", "Total", "Cashier"]} />
+      </Card>
+    </div>
+  );
+}
+
 export default function AuditPage() {
   return (
-    <Suspense>
+    <Suspense fallback={<AuditFallback />}>
       <AuditList />
     </Suspense>
   );

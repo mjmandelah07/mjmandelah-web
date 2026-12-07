@@ -12,7 +12,7 @@ const empty = { name: "", phone: "", email: "", address: "", notes: "" };
 export default function SuppliersPage() {
   const { user } = useSession();
   const router = useRouter();
-  const [rows, setRows] = useState<Supplier[]>([]);
+  const [rows, setRows] = useState<Supplier[] | null>(null);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<Supplier | null>(null);
@@ -108,7 +108,8 @@ export default function SuppliersPage() {
             <Button type="submit" tone="paper">Search</Button>
           </form>
           <DataTable
-            rows={rows}
+            rows={rows ?? []}
+            loading={rows === null && !error}
             rowKey={(row) => row.id}
             empty="No suppliers yet."
             columns={[

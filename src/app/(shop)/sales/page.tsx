@@ -70,6 +70,7 @@ export default function SalesPage() {
         <DataTable
           rows={rows?.data ?? []}
           rowKey={(row) => row.id}
+          loading={rows === null && !error}
           empty="No sales match this filter."
           columns={[
             { key: "receipt", label: "Receipt", render: (row) => <TextLink href={`/sales/${row.id}`}>{row.receiptNumber}</TextLink> },

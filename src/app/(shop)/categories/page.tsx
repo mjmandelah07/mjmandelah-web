@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { flattenCategories, isManager, type Category } from "@/lib/models";
 import { useSession } from "@/components/session";
-import { Button, Card, ConfirmModal, Field, Modal, Notice, PageHeader, fieldClass } from "@/components/ui";
+import { Button, Card, ConfirmModal, Field, Modal, Notice, PageHeader, TableSkeleton, fieldClass } from "@/components/ui";
 
 function findCategory(nodes: Category[], id: string): Category | null {
   for (const node of nodes) {
@@ -19,7 +19,7 @@ function findCategory(nodes: Category[], id: string): Category | null {
 export default function CategoriesPage() {
   const { user } = useSession();
   const router = useRouter();
-  const [tree, setTree] = useState<Category[]>([]);
+  const [tree, setTree] = useState<Category[] | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [parentId, setParentId] = useState("");
@@ -36,7 +36,10 @@ export default function CategoriesPage() {
   function load() {
     api<Category[]>("/categories")
       .then(setTree)
-      .catch((caught) => setError(caught instanceof Error ? caught.message : "Could not load categories"));
+      .catch((caught) => {
+        setTree([]);
+        setError(caught instanceof Error ? caught.message : "Could not load categories");
+      });
   }
 
   useEffect(() => {
@@ -112,7 +115,8 @@ export default function CategoriesPage() {
     }
   }
 
-  const roots = tree.filter((node) => !node.parentId && node.id !== editing?.id);
+  const loaded = tree ?? [];
+  const roots = loaded.filter((node) => !node.parentId && node.id !== editing?.id);
   const parentLocked = Boolean(editing?.children.length);
 
   return (
@@ -120,12 +124,12 @@ export default function CategoriesPage() {
       <PageHeader title="Categories" description="Groups for the catalog. A category can have one level of sub-categories." action={<Button type="button" onClick={beginCreate}>Add category</Button>} />
       {error ? <div className="mb-4"><Notice>{error}</Notice></div> : null}
       <Card>
-          {flattenCategories(tree).length === 0 ? (
+          {tree === null && !error ? <TableSkeleton columns={2} /> : flattenCategories(loaded).length === 0 ? (
             <p className="text-sm text-muted">No categories yet.</p>
           ) : (
             <ul className="divide-y divide-line">
-              {flattenCategories(tree).map((row) => {
-                const category = findCategory(tree, row.id);
+              {flattenCategories(loaded).map((row) => {
+                const category = findCategory(loaded, row.id);
                 return (
                   <li key={row.id} className="flex items-center justify-between gap-3 py-3">
                     <div style={{ paddingLeft: row.depth * 16 }}>

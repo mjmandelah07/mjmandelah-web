@@ -6,7 +6,7 @@ import type { Customer, Page } from "@/lib/models";
 import { Button, Card, DataTable, Field, Modal, Money, Notice, PageHeader, TextLink, fieldClass } from "@/components/ui";
 
 export default function CustomersPage() {
-  const [rows, setRows] = useState<Customer[]>([]);
+  const [rows, setRows] = useState<Customer[] | null>(null);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const [name, setName] = useState("");
@@ -57,7 +57,8 @@ export default function CustomersPage() {
             <Button type="submit" tone="paper">Search</Button>
           </form>
           <DataTable
-            rows={rows}
+            rows={rows ?? []}
+            loading={rows === null && !error}
             rowKey={(row) => row.id}
             empty="No customers yet."
             columns={[

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import type { StoreProfile } from "@/lib/models";
 import { useSession } from "@/components/session";
-import { Button, Card, Field, Notice, PageHeader, areaClass, fieldClass } from "@/components/ui";
+import { Button, Card, DetailSkeleton, Field, Notice, PageHeader, areaClass, fieldClass } from "@/components/ui";
 
 export default function SettingsPage() {
   const { user } = useSession();
@@ -48,7 +48,7 @@ export default function SettingsPage() {
     }
   }
 
-  if (!profile) return error ? <Notice>{error}</Notice> : <p>Loading store…</p>;
+  if (!profile) return error ? <Notice>{error}</Notice> : <DetailSkeleton />;
 
   return (
     <div>

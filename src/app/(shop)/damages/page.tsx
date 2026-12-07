@@ -14,7 +14,7 @@ export default function DamagesPage() {
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
   const [images, setImages] = useState<FileList | null>(null);
-  const [rows, setRows] = useState<DamageReport[]>([]);
+  const [rows, setRows] = useState<DamageReport[] | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [error, setError] = useState("");
 
@@ -96,7 +96,8 @@ export default function DamagesPage() {
       </Modal>
       <Card>
           <DataTable
-            rows={rows}
+            rows={rows ?? []}
+            loading={rows === null && !error}
             rowKey={(row) => row.id}
             empty="No damage reports."
             columns={[

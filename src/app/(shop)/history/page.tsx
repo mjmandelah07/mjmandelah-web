@@ -69,6 +69,7 @@ export default function HistoryPage() {
         <DataTable
           rows={rows?.data ?? []}
           rowKey={(row) => row.id}
+          loading={rows === null && !error}
           empty="No actions in this range."
           columns={[
             { key: "when", label: "When", render: (row) => formatWhen(row.createdAt) },

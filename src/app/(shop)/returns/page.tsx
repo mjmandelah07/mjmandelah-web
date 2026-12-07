@@ -11,7 +11,7 @@ export default function ReturnsPage() {
   const [sale, setSale] = useState<Sale | null>(null);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [reason, setReason] = useState("");
-  const [rows, setRows] = useState<ReturnRecord[]>([]);
+  const [rows, setRows] = useState<ReturnRecord[] | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
@@ -19,7 +19,7 @@ export default function ReturnsPage() {
   function loadReturns() {
     api<Page<ReturnRecord>>("/returns?pageSize=20")
       .then((page) => setRows(page.data))
-      .catch(() => undefined);
+      .catch(() => setRows([]));
   }
 
   useEffect(() => {
@@ -114,7 +114,8 @@ export default function ReturnsPage() {
       <Card>
           <h2 className="mb-2 font-display text-2xl">Recent</h2>
           <DataTable
-            rows={rows}
+            rows={rows ?? []}
+            loading={rows === null && !error}
             rowKey={(row) => row.id}
             empty="No returns yet."
             columns={[

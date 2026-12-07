@@ -31,6 +31,7 @@ export default function StockPage() {
   const [intakeOpen, setIntakeOpen] = useState(false);
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [error, setError] = useState("");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     if (user && !isManager(user.role)) router.replace("/");
@@ -53,7 +54,8 @@ export default function StockPage() {
         if (!productId && productPage.data[0]) setProductId(productPage.data[0].id);
         if (!adjustProduct && productPage.data[0]) setAdjustProduct(productPage.data[0].id);
       })
-      .catch((caught) => setError(caught instanceof Error ? caught.message : "Could not load stock"));
+      .catch((caught) => setError(caught instanceof Error ? caught.message : "Could not load stock"))
+      .finally(() => setReady(true));
   }
 
   useEffect(() => {
@@ -200,6 +202,7 @@ export default function StockPage() {
         <h2 className="mb-2 font-display text-2xl">Intakes</h2>
         <DataTable
           rows={intakes}
+          loading={!ready && !error}
           rowKey={(row) => row.id}
           empty="No deliveries yet."
           columns={[
@@ -215,6 +218,7 @@ export default function StockPage() {
         <h2 className="mb-2 font-display text-2xl">Moved to retail</h2>
         <DataTable
           rows={transfers}
+          loading={!ready && !error}
           rowKey={(row) => row.id}
           empty="No packs have moved to the counter yet."
           columns={[
@@ -232,6 +236,7 @@ export default function StockPage() {
         <h2 className="mb-2 font-display text-2xl">Movements</h2>
         <DataTable
           rows={movements}
+          loading={!ready && !error}
           rowKey={(row) => row.id}
           empty="No movements yet."
           columns={[

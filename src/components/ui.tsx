@@ -108,6 +108,162 @@ export function Button({
   );
 }
 
+function Bone({ className = "" }: { className?: string }) {
+  return <span className={`block animate-pulse rounded-lg bg-sand ${className}`} />;
+}
+
+export function BackLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-moss hover:underline">
+      <span aria-hidden="true">←</span>
+      {children}
+    </Link>
+  );
+}
+
+export function TableSkeleton({
+  columns = 5,
+  labels,
+  rows = 6,
+}: {
+  columns?: number;
+  labels?: string[];
+  rows?: number;
+}) {
+  const heads = labels?.length ? labels : Array.from({ length: columns }, () => "");
+  return (
+    <div aria-busy="true" aria-label="Loading">
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full min-w-[640px] text-left text-sm">
+          <thead>
+            <tr className="border-b border-line text-xs uppercase tracking-wide text-muted">
+              {heads.map((label, index) => (
+                <th key={`${label}-${index}`} className="px-2 py-3 font-semibold">
+                  {label || <Bone className="h-3 w-16" />}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: rows }, (_, row) => (
+              <tr key={row} className="border-b border-line/80 last:border-0">
+                {heads.map((label, column) => (
+                  <td key={`${label}-${column}`} className="px-2 py-3">
+                    <Bone className={`h-4 ${column === 0 ? "w-40" : "w-16"}`} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-3 md:hidden">
+        {Array.from({ length: rows }, (_, row) => (
+          <div key={row} className="grid gap-2 border-b border-line py-3">
+            {heads.map((label, column) => (
+              <Bone key={`${label}-${column}`} className={`h-4 ${column === 0 ? "w-40" : "w-24"}`} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function DashboardSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card>
+          <Bone className="h-4 w-28" />
+          <Bone className="mt-4 h-10 w-36" />
+          <Bone className="mt-3 h-3 w-32" />
+        </Card>
+        <Card>
+          <Bone className="h-4 w-28" />
+          <Bone className="mt-4 h-10 w-36" />
+          <Bone className="mt-3 h-3 w-32" />
+        </Card>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+        <Bone className="h-11" />
+        <Bone className="h-11" />
+        <Bone className="h-11 w-28" />
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <Card key={index}>
+            <Bone className="h-4 w-20" />
+            <Bone className="mt-3 h-8 w-28" />
+            <Bone className="mt-3 h-3 w-16" />
+          </Card>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Card>
+          <Bone className="h-7 w-36" />
+          <Bone className="mt-4 h-4 w-full" />
+          <Bone className="mt-3 h-4 w-4/5" />
+          <Bone className="mt-3 h-4 w-2/3" />
+        </Card>
+        <Card>
+          <Bone className="h-7 w-28" />
+          <Bone className="mt-4 h-4 w-full" />
+          <Bone className="mt-3 h-4 w-3/5" />
+          <Bone className="mt-3 h-4 w-1/2" />
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+export function StatGridSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: count }, (_, index) => (
+        <Card key={index}>
+          <Bone className="h-4 w-24" />
+          <Bone className="mt-3 h-8 w-32" />
+          <Bone className="mt-3 h-3 w-28" />
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+export function DetailSkeleton() {
+  return (
+    <div className="grid gap-4" aria-busy="true" aria-label="Loading">
+      <div className="mb-2 border-b border-line pb-5">
+        <Bone className="h-9 w-56" />
+        <Bone className="mt-3 h-4 w-80 max-w-full" />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <div className="grid gap-4">
+            {Array.from({ length: 6 }, (_, row) => (
+              <div key={row} className="flex items-center justify-between gap-4">
+                <Bone className="h-4 w-28" />
+                <Bone className={`h-4 ${row < 2 ? "w-16" : "w-24"}`} />
+              </div>
+            ))}
+            <Bone className="mt-2 h-28 w-28" />
+          </div>
+        </Card>
+        <Card>
+          <div className="grid gap-3">
+            <Bone className="h-4 w-full" />
+            <Bone className="h-4 w-5/6" />
+            <Bone className="h-4 w-2/3" />
+            <Bone className="mt-4 h-4 w-40" />
+            <Bone className="mt-6 h-11 w-full" />
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
 export function PageHeader({
   title,
   description,
@@ -178,12 +334,15 @@ export function DataTable<T>({
   columns,
   rowKey,
   empty,
+  loading = false,
 }: {
   rows: T[];
   columns: Array<{ key: string; label: string; render: (row: T) => React.ReactNode }>;
   rowKey: (row: T) => string;
   empty: string;
+  loading?: boolean;
 }) {
+  if (loading) return <TableSkeleton labels={columns.map((column) => column.label)} />;
   if (!rows.length) return <Empty>{empty}</Empty>;
   return (
     <>

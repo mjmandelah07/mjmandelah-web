@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { formatWhen } from "@/lib/format";
 import { isManager, type Customer } from "@/lib/models";
 import { useSession } from "@/components/session";
-import { Button, Card, DataTable, Field, Modal, Money, Notice, PageHeader, areaClass, fieldClass } from "@/components/ui";
+import { BackLink, Button, Card, DataTable, DetailSkeleton, Field, Modal, Money, Notice, PageHeader, areaClass, fieldClass } from "@/components/ui";
 
 export default function CustomerDetailPage() {
   const params = useParams<{ id: string }>();
@@ -69,10 +69,18 @@ export default function CustomerDetailPage() {
     }
   }
 
-  if (!customer) return error ? <Notice>{error}</Notice> : <p>Loading customer…</p>;
+  if (!customer) {
+    return (
+      <div>
+        <BackLink href="/customers">Back to customers</BackLink>
+        {error ? <Notice>{error}</Notice> : <DetailSkeleton />}
+      </div>
+    );
+  }
 
   return (
     <div>
+      <BackLink href="/customers">Back to customers</BackLink>
       <PageHeader
         title={customer.name}
         description="Balance due, payments already taken, and the details on this account."

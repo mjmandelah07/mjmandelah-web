@@ -4,17 +4,20 @@ import { useEffect, useState } from "react";
 import { api, qs } from "@/lib/api";
 import { formatWhen } from "@/lib/format";
 import type { Notification, Page } from "@/lib/models";
-import { Button, Card, Notice, PageHeader } from "@/components/ui";
+import { Button, Card, Notice, PageHeader, TableSkeleton } from "@/components/ui";
 
 export default function NotificationsPage() {
   const [unreadOnly, setUnreadOnly] = useState(true);
-  const [rows, setRows] = useState<Notification[]>([]);
+  const [rows, setRows] = useState<Notification[] | null>(null);
   const [error, setError] = useState("");
 
   function load(nextUnread = unreadOnly) {
     api<Page<Notification>>(`/notifications${qs({ unreadOnly: nextUnread, pageSize: 40 })}`)
       .then((page) => setRows(page.data))
-      .catch((caught) => setError(caught instanceof Error ? caught.message : "Could not load alerts"));
+      .catch((caught) => {
+        setRows([]);
+        setError(caught instanceof Error ? caught.message : "Could not load alerts");
+      });
   }
 
   useEffect(() => {
@@ -52,8 +55,9 @@ export default function NotificationsPage() {
         Unread only
       </label>
       <div className="grid gap-3">
-        {rows.length === 0 ? <Card><p className="text-sm text-muted">No alerts.</p></Card> : null}
-        {rows.map((row) => (
+        {rows === null && !error ? <TableSkeleton columns={1} /> : null}
+        {rows && rows.length === 0 ? <Card><p className="text-sm text-muted">No alerts.</p></Card> : null}
+        {(rows ?? []).map((row) => (
           <Card key={row.id}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div>

@@ -11,7 +11,7 @@ import { Button, Card, DataTable, Field, Modal, Notice, PageHeader, fieldClass }
 export default function UsersPage() {
   const { user } = useSession();
   const router = useRouter();
-  const [rows, setRows] = useState<StaffUser[]>([]);
+  const [rows, setRows] = useState<StaffUser[] | null>(null);
   const [error, setError] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -129,7 +129,8 @@ export default function UsersPage() {
       {error && !formOpen ? <div className="mb-4"><Notice>{error}</Notice></div> : null}
       <Card>
           <DataTable
-            rows={rows}
+            rows={rows ?? []}
+            loading={rows === null && !error}
             rowKey={(row) => row.id}
             empty="No staff yet."
             columns={[

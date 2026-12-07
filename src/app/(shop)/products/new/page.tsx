@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { DashboardSkeleton } from "@/components/ui";
 
 export default function NewProductPage() {
   const router = useRouter();
@@ -10,5 +11,5 @@ export default function NewProductPage() {
     router.replace("/products");
   }, [router]);
 
-  return <p className="text-sm text-muted">Opening products…</p>;
+  return <DashboardSkeleton />;
 }

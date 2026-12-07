@@ -6,7 +6,7 @@ import { api, downloadAuthorized, openAuthorized } from "@/lib/api";
 import { formatWhen } from "@/lib/format";
 import { isManager, type Sale } from "@/lib/models";
 import { useSession } from "@/components/session";
-import { Button, Card, ConfirmModal, DataTable, Money, Notice, PageHeader, Status } from "@/components/ui";
+import { BackLink, Button, Card, ConfirmModal, DataTable, DetailSkeleton, Money, Notice, PageHeader, Status } from "@/components/ui";
 
 export default function SaleDetailPage() {
   const params = useParams<{ id: string }>();
@@ -37,10 +37,18 @@ export default function SaleDetailPage() {
     }
   }
 
-  if (!sale) return error ? <Notice>{error}</Notice> : <p>Loading sale…</p>;
+  if (!sale) {
+    return (
+      <div>
+        <BackLink href="/sales">Back to sales</BackLink>
+        {error ? <Notice>{error}</Notice> : <DetailSkeleton />}
+      </div>
+    );
+  }
 
   return (
     <div>
+      <BackLink href="/sales">Back to sales</BackLink>
       <PageHeader
         title={sale.receiptNumber}
         description={`Sold ${formatWhen(sale.createdAt)}. Print the receipt or download the PDF.`}

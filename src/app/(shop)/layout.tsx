@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { useSession } from "@/components/session";
 import { StoreProvider } from "@/components/store";
+import { DashboardSkeleton } from "@/components/ui";
 
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   const { user, ready } = useSession();
@@ -30,8 +31,8 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
 
   if (!ready || !user) {
     return (
-      <div className="grid min-h-screen place-items-center">
-        <p className="font-display text-2xl">Opening the counter…</p>
+      <div className="mx-auto w-full max-w-5xl px-4 py-8">
+        <DashboardSkeleton />
       </div>
     );
   }

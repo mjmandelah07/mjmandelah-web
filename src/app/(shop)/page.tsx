@@ -6,7 +6,7 @@ import { api, qs } from "@/lib/api";
 import { formatWhen } from "@/lib/format";
 import { canViewReports, type MyReport, type OverviewReport } from "@/lib/models";
 import { useSession } from "@/components/session";
-import { Button, Card, Money, Notice, PageHeader, Status, TextLink, fieldClass } from "@/components/ui";
+import { Button, Card, DashboardSkeleton, Money, Notice, PageHeader, Status, TextLink, fieldClass } from "@/components/ui";
 
 export default function DashboardPage() {
   const { user } = useSession();
@@ -17,6 +17,7 @@ export default function DashboardPage() {
   const [overview, setOverview] = useState<OverviewReport | null>(null);
   const [mine, setMine] = useState<MyReport | null>(null);
   const [error, setError] = useState("");
+  const [ready, setReady] = useState(false);
 
   function load(nextFrom = from, nextTo = to) {
     setError("");
@@ -29,7 +30,9 @@ export default function DashboardPage() {
         api<OverviewReport>(`/reports/overview${qs({ from: nextFrom, to: nextTo })}`).then(setOverview),
       );
     }
-    Promise.all(tasks).catch((caught) => setError(caught instanceof Error ? caught.message : "Could not load the counter"));
+    Promise.all(tasks)
+      .catch((caught) => setError(caught instanceof Error ? caught.message : "Could not load the counter"))
+      .finally(() => setReady(true));
   }
 
   useEffect(() => {
@@ -57,8 +60,9 @@ export default function DashboardPage() {
         }
       />
       {error ? <Notice>{error}</Notice> : null}
+      {!ready && !error ? <div className="mt-4"><DashboardSkeleton /></div> : null}
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      {ready ? <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {investor ? null : (
         <Card>
           <p className="text-sm text-muted">Your sales today</p>
@@ -80,9 +84,9 @@ export default function DashboardPage() {
             <p className="mt-1 text-sm text-muted">{overview.salesCount} sales in this range</p>
           </Card>
         ) : null}
-      </div>
+      </div> : null}
 
-      {viewer ? (
+      {ready && viewer ? (
         <form className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]" onSubmit={onFilter}>
           <input className={fieldClass} type="date" value={from} onChange={(event) => setFrom(event.target.value)} aria-label="From" />
           <input className={fieldClass} type="date" value={to} onChange={(event) => setTo(event.target.value)} aria-label="To" />
@@ -92,7 +96,7 @@ export default function DashboardPage() {
         </form>
       ) : null}
 
-      {overview ? (
+      {ready && overview ? (
         <>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Stat label="Retail" amount={overview.retailTotal} />

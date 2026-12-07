@@ -11,7 +11,7 @@ import { Card, DataTable, Notice, PageHeader, Status } from "@/components/ui";
 export default function JobsPage() {
   const { user } = useSession();
   const router = useRouter();
-  const [rows, setRows] = useState<JobRow[]>([]);
+  const [rows, setRows] = useState<JobRow[] | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -22,7 +22,10 @@ export default function JobsPage() {
     if (!user || !isManager(user.role)) return;
     api<JobRow[]>("/jobs")
       .then(setRows)
-      .catch((caught) => setError(caught instanceof Error ? caught.message : "Could not load jobs"));
+      .catch((caught) => {
+        setRows([]);
+        setError(caught instanceof Error ? caught.message : "Could not load jobs");
+      });
   }, [user]);
 
   return (
@@ -31,7 +34,8 @@ export default function JobsPage() {
       {error ? <div className="mb-4"><Notice>{error}</Notice></div> : null}
       <Card>
         <DataTable
-          rows={rows}
+          rows={rows ?? []}
+          loading={rows === null && !error}
           rowKey={(row) => row.id}
           empty="No jobs yet. A receipt archive is queued after each sale."
           columns={[

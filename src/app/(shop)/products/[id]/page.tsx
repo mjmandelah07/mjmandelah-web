@@ -1,14 +1,15 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { flattenCategories, isManager, type Category, type Product } from "@/lib/models";
 import { useSession } from "@/components/session";
-import { Button, Card, ConfirmModal, Field, Modal, Money, Notice, PageHeader, Status, areaClass, fieldClass } from "@/components/ui";
+import { BackLink, Button, Card, ConfirmModal, DetailSkeleton, Field, Modal, Money, Notice, PageHeader, Status, areaClass, fieldClass } from "@/components/ui";
 
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const { user } = useSession();
   const manager = user ? isManager(user.role) : false;
   const [product, setProduct] = useState<Product | null>(null);
@@ -17,6 +18,7 @@ export default function ProductDetailPage() {
   const [pending, setPending] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [imageToRemove, setImageToRemove] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [packs, setPacks] = useState("1");
 
   function load() {
@@ -26,9 +28,26 @@ export default function ProductDetailPage() {
   }
 
   useEffect(() => {
-    load();
-    if (manager) api<Category[]>("/categories").then(setCategories).catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let current = true;
+    setProduct(null);
+    setError("");
+    api<Product>(`/products/${params.id}`)
+      .then((next) => {
+        if (current) setProduct(next);
+      })
+      .catch((caught) => {
+        if (current) setError(caught instanceof Error ? caught.message : "Product not found");
+      });
+    if (manager) {
+      api<Category[]>("/categories")
+        .then((next) => {
+          if (current) setCategories(next);
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      current = false;
+    };
   }, [params.id, manager]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -74,6 +93,20 @@ export default function ProductDetailPage() {
     }
   }
 
+  async function removeProduct() {
+    if (!product) return;
+    setPending(true);
+    setError("");
+    try {
+      await api(`/products/${product.id}`, { method: "DELETE" });
+      router.push("/products");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not delete the product");
+      setDeleteOpen(false);
+      setPending(false);
+    }
+  }
+
   async function removeImage(fileId: string) {
     if (!product) return;
     try {
@@ -84,11 +117,17 @@ export default function ProductDetailPage() {
   }
 
   if (!product) {
-    return error ? <Notice>{error}</Notice> : <p>Loading product…</p>;
+    return (
+      <div>
+        <BackLink href="/products">Back to products</BackLink>
+        {error ? <Notice>{error}</Notice> : <DetailSkeleton />}
+      </div>
+    );
   }
 
   return (
     <div>
+      <BackLink href="/products">Back to products</BackLink>
       <PageHeader
         title={product.name}
         description={`SKU ${product.sku}. ${product.category.name}. Prices, stock, and photos.`}
@@ -96,6 +135,7 @@ export default function ProductDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             {product.isLowStock ? <Status value="LOW" /> : null}
             {manager ? <Button type="button" onClick={() => { setError(""); setEditOpen(true); }}>Edit product</Button> : null}
+            {manager ? <Button type="button" tone="danger" onClick={() => { setError(""); setDeleteOpen(true); }}>Delete product</Button> : null}
           </div>
         }
       />
@@ -209,6 +249,14 @@ export default function ProductDetailPage() {
               <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save changes"}</Button>
         </form>
       </Modal>
+      <ConfirmModal
+        open={deleteOpen}
+        title="Delete product"
+        message={`Delete ${product.name}? It leaves the catalog. Receipts that already include it stay as they are.`}
+        pending={pending}
+        onConfirm={removeProduct}
+        onClose={() => setDeleteOpen(false)}
+      />
       <ConfirmModal
         open={Boolean(imageToRemove)}
         title="Remove photo"

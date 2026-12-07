@@ -5,7 +5,7 @@ import { api, qs } from "@/lib/api";
 import { formatMoney, formatWhen, titleCase, todayInput } from "@/lib/format";
 import { canViewReports, type AnalyticsReport } from "@/lib/models";
 import { useSession } from "@/components/session";
-import { Button, Card, Money, Notice, PageHeader, Status, TextLink, fieldClass } from "@/components/ui";
+import { Button, Card, Money, Notice, PageHeader, StatGridSkeleton, Status, TextLink, fieldClass } from "@/components/ui";
 
 type Preset = "today" | "month" | "year" | "custom";
 type Bucket = "hour" | "day" | "month";
@@ -138,6 +138,15 @@ export default function AnalyticsPage() {
         <p className="mb-4 text-sm text-muted">This range is grouped by {report.bucket} so the chart stays readable.</p>
       ) : null}
 
+      {!report && !error ? (
+        <div className="grid gap-4">
+          <StatGridSkeleton />
+          <Card>
+            <div className="mb-4 h-7 w-24 animate-pulse rounded-lg bg-sand" />
+            <div className="h-48 animate-pulse rounded-xl bg-sand" />
+          </Card>
+        </div>
+      ) : null}
       {report ? (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
